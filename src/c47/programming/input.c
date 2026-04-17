@@ -207,7 +207,7 @@ void fnPause(uint16_t dur) {
       }
 
 
-    #else // !DMCP_BUILD  PC_BUILD
+    #elif defined(PC_BUILD) // fnPause GTK path; ANDROID_BUILD falls through with no pause.
       if(gTimerId != 0) {
         g_source_remove(gTimerId);
         gTimerId = 0;
@@ -243,7 +243,7 @@ void fnPause(uint16_t dur) {
     if(programRunStop != PGM_RUNNING) {
       screenUpdatingMode &= ~SCRUPD_MANUAL_STATUSBAR;
       refreshScreen(13);
-      #if defined(DMCP_BUILD)
+      #if defined(DMCP_BUILD) || defined(ANDROID_BUILD)
         lcd_refresh();
       #else // !DMCP_BUILD
         refreshLcd(NULL);

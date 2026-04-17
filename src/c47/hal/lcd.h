@@ -37,7 +37,11 @@ static inline void print_caller(const char *format, ...) {}
   #define LCD_EMPTY_VALUE 255 // White (or empty) pixel
   typedef enum { BLT_OR = 0, BLT_ANDN = 1, BLT_XOR = 2 } blt_op_t;
   typedef enum { BLT_NONE = 0, BLT_SET  = 1 } blt_fill_t;
-  extern gboolean ui_is_active;
+  #if defined(ANDROID_BUILD)
+    extern bool_t ui_is_active;
+  #else
+    extern gboolean ui_is_active;
+  #endif
 
 
   // void lcd_fill_ptrn(int x, int y, int dx, int dy, int ptrn1, int ptrn2);

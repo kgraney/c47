@@ -3,6 +3,10 @@
 
 #include "c47.h"
 
+#if defined(ANDROID_BUILD)
+  #include <time.h>
+#endif
+
 kb_timer_t  timer[TMR_NUMBER];
 #if defined(PC_BUILD)
 gint64      timerLastCalled;
@@ -13,10 +17,18 @@ uint32_t    timerLastCalled;
 bool_t      mutexRefreshTimer = false;
 #endif // DMCP_BUILD
 
+#if defined(ANDROID_BUILD)
+uint32_t    timerLastCalled;
+#endif // ANDROID_BUILD
+
 
 uint32_t getUptimeMs(void) {
   #if defined(DMCP_BUILD)
     return (uint32_t)sys_current_ms();
+  #elif defined(ANDROID_BUILD)
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint32_t)((uint64_t)ts.tv_sec * 1000u + (uint64_t)ts.tv_nsec / 1000000u);
   #else // !DMCP_BUILD
     return (uint32_t)(g_get_monotonic_time() / 1000);
   #endif // DMCP_BUILD
@@ -164,6 +176,33 @@ void refreshTimer(void) {                   // This function is called when next
 }
 #endif // DMCP_BUILD
 
+#if defined(ANDROID_BUILD)
+void refreshTimer(void) {
+  uint32_t now = getUptimeMs();
+
+  if(now < timerLastCalled) {
+    for(int i = 0; i < TMR_NUMBER; i++) {
+      if(timer[i].state == TMR_RUNNING) {
+        timer[i].state = TMR_COMPLETED;
+        timer[i].func(timer[i].param);
+      }
+    }
+  }
+  else {
+    for(int i = 0; i < TMR_NUMBER; i++) {
+      if(timer[i].state == TMR_RUNNING) {
+        if(timer[i].timer_will_expire <= now) {
+          timer[i].state = TMR_COMPLETED;
+          timer[i].func(timer[i].param);
+        }
+      }
+    }
+  }
+
+  timerLastCalled = now;
+}
+#endif // ANDROID_BUILD
+
 
 void fnTimerDummy1(uint16_t param) {
 #if defined(PC_BUILD)
@@ -237,6 +276,10 @@ void fnTimerStart(uint8_t nr, uint16_t param, uint32_t time) {//time is in ms
   gint64 now = g_get_monotonic_time();                        //PC time is in us
   #endif // PC_BUILD
 
+  #if defined(ANDROID_BUILD)
+  uint32_t now = getUptimeMs();                               //Android time is in ms
+  #endif // ANDROID_BUILD
+
   if(nr < TMR_NUMBER) {
     timer[nr].param = param;
     #if defined(DMCP_BUILD)
@@ -248,6 +291,9 @@ void fnTimerStart(uint8_t nr, uint16_t param, uint32_t time) {//time is in ms
       timer[nr].timer_will_expire = time *1000;
     }
     #endif // PC_BUILD
+    #if defined(ANDROID_BUILD)
+    timer[nr].timer_will_expire = (uint32_t)(now + time);     // is in ms
+    #endif // ANDROID_BUILD
     timer[nr].state = TMR_RUNNING;
   }
   fnRebuildTimerRefresh();
@@ -316,6 +362,11 @@ static uint32_t _currentTime(void) {
            (uint32_t)timeInfo.min * 60000u +
            (uint32_t)timeInfo.sec * 1000u +
            (uint32_t)timeInfo.csec * 10u;
+  #elif defined(ANDROID_BUILD)
+    struct timespec ts;
+    clock_gettime(CLOCK_REALTIME, &ts);
+    uint64_t usec = (uint64_t)ts.tv_sec * 1000000uLL + (uint64_t)ts.tv_nsec / 1000uLL;
+    return (uint32_t)(usec % 86400000000uLL / 1000uLL);
   #else // !DMCP_BUILD
     return (uint32_t)(g_get_real_time() % 86400000000uLL / 1000uLL);
   #endif // DMCP_BUILD

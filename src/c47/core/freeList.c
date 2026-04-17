@@ -3,7 +3,7 @@
 
 #include "c47.h"
 
-  #if !defined(DMCP_BUILD) && !defined(WIN32)
+  #if !defined(DMCP_BUILD) && !defined(WIN32) && !defined(ANDROID_BUILD)
     #include <execinfo.h>
   #endif // !DMCP_BUILD
 
@@ -215,7 +215,7 @@ void freeListFree(void *pcMemPtr, size_t sizeInBlocks) {
         if(allocatedMemoryRegions[region].sizeInBlocks != sizeInBlocks) {
           errorf("---->Memory freeing A (regions):");
           fprintf(stderr, "%zd blocks at address %" PRIu16 ", but %" PRIu16 " were allocated\n", sizeInBlocks, C47RamPtr, allocatedMemoryRegions[region].sizeInBlocks);
-                                        #if !defined(WIN32)
+                                        #if !defined(WIN32) && !defined(ANDROID_BUILD)
                                           void *callstack[128];
                                           int frames = backtrace(callstack, 128);
                                           char **strs = backtrace_symbols(callstack, frames);
@@ -239,7 +239,7 @@ void freeListFree(void *pcMemPtr, size_t sizeInBlocks) {
     if(region >= numberOfAllocatedMemoryRegions) {
       errorf("---->Memory freeing B (number of regions):");
       fprintf(stderr, "%5zd blocks at address %5u never allocated at this address     (number of allocated regions = %4d)\n", sizeInBlocks, C47RamPtr, numberOfAllocatedMemoryRegions);
-                                        #if !defined(WIN32)
+                                        #if !defined(WIN32) && !defined(ANDROID_BUILD)
                                           void *callstack[128];
                                           int frames = backtrace(callstack, 128);
                                           char **strs = backtrace_symbols(callstack, frames);

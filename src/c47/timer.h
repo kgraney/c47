@@ -44,6 +44,10 @@ void     fnPollTimerApp       (void);
   void     refreshTimer         (void);
 #endif
 
+#if defined(ANDROID_BUILD)
+  void     refreshTimer         (void);
+#endif
+
 
 void     fnTimerReset         (void);
 void     fnTimerDummy1        (uint16_t param);

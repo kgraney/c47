@@ -139,7 +139,7 @@ TO_QSPI static const char *nameOfWday_pt[8] = {"dia inv" STD_a_ACUTE "lido da se
   #define CLIPSTR TMP_STR_LENGTH                              //JMCSV
 #endif // PC_BUILD                                            //JMCSV
 
-#if defined(PC_BUILD) || defined(DMCP_BUILD)        //JMCSV
+#if defined(PC_BUILD) || defined(DMCP_BUILD) || defined(ANDROID_BUILD)        //JMCSV
   static void angularUnitToString(angularMode_t angularMode, char *string) {
     switch(angularMode) {
       case amRadian: strcpy(string, "r");        break;
@@ -321,7 +321,7 @@ TO_QSPI static const char *nameOfWday_pt[8] = {"dia inv" STD_a_ACUTE "lido da se
 
     stringToUtf8(string, (uint8_t *)clipboardString);
   }
-#endif // PC_BUILD || DMCP_BUILD                              //JMCSV
+#endif // PC_BUILD || DMCP_BUILD || ANDROID_BUILD             //JMCSV
 
 #define checkHPoffset (checkHP && temporaryInformation == TI_NO_INFO ? 50 : 0)
 
@@ -523,7 +523,35 @@ char letteredRegisterName(calcRegister_t regist) {
     }
     checkBattery();
   }
-#endif // PC_BUILD DMCP_BUILD
+#elif defined(ANDROID_BUILD)
+  #define cursorCycle 3
+  int8_t cursorBlinkCounter;
+  void refreshLcd(void) {
+    static bool_t cursorBlink = true;
+    if(cursorEnabled) {
+      if(++cursorBlinkCounter > cursorCycle) {
+        cursorBlinkCounter = 0;
+        if(cursorBlink && !checkHP) {
+          showGlyph(STD_CURSOR, cursorFont, xCursor, yCursor - checkHPoffset, vmNormal, true, false, false);
+        } else {
+          hideCursor();
+        }
+        cursorBlink = !cursorBlink;
+      }
+    }
+    if(showFunctionNameCounter > 0) {
+      showFunctionNameCounter -= SCREEN_REFRESH_PERIOD;
+      if(showFunctionNameCounter <= 0) {
+        hideFunctionName();
+        tmpString[0] = 0;
+        showFunctionName(ITM_NOP, 0, "SF:R");
+      }
+    }
+    showDateTime();
+    lcd_refresh();
+    refresh_gui();
+  }
+#endif // PC_BUILD DMCP_BUILD ANDROID_BUILD
 
 
 void execTimerApp(uint16_t timerType) {
@@ -5739,8 +5767,10 @@ static void displayLRtemporaryInformation(char *prefix1, char *prefix2, char *pr
     }
 
     doRefreshSoftMenu = false;
-    #if !defined(DMCP_BUILD)
+    #if defined(PC_BUILD)
       refreshLcd(NULL);
+    #elif defined(ANDROID_BUILD)
+      refreshLcd();
     #endif // !DMCP_BUILD
 
     #if defined(REFRESH_ON_SCREEN_MONITOR)

@@ -9,6 +9,12 @@ TO_QSPI static const char bugScreenItemNotDetermined[] = "In function determineI
 
 static void executeFunction(const char *data, int16_t item_);
 
+#if defined(ANDROID_BUILD)
+  // Forward-declared so btnClicked (defined earlier) can call them.
+  void btnPressed(void *data);
+  void btnReleased(void *data);
+#endif
+
   int16_t determineFunctionKeyItem_C47(const char *data, bool_t shiftF, bool_t shiftG) { //Added itemshift param JM
     int16_t item = ITM_NOP;
     dynamicMenuItem = -1;
@@ -345,11 +351,11 @@ static void executeFunction(const char *data, int16_t item_);
 
 
 
-  #if defined(DMCP_BUILD)
+  #if defined(DMCP_BUILD) || defined(ANDROID_BUILD)
     void btnFnClicked(void *unused, void *data) {
       executeFunction(data, 0);
     }
-  #endif // DMCP_BUILD
+  #endif // DMCP_BUILD || ANDROID_BUILD
 
 
 
@@ -589,9 +595,9 @@ static void executeFunction(const char *data, int16_t item_);
         shiftG = true;
       }
   #endif // PC_BUILD
-  #if defined(DMCP_BUILD)
+  #if defined(DMCP_BUILD) || defined(ANDROID_BUILD)
     void btnFnPressed(void *data) {
-  #endif // DMCP_BUILD
+  #endif // DMCP_BUILD || ANDROID_BUILD
 
                     #if defined(VERBOSEKEYS)
                       printf(">>>>Z 0010 btnFnPressed SET FN_key_pressed            ; data=|%s| data[0]=%d shiftF=%d shiftG=%d\n", (char*)data, ((char*)data)[0], shiftF, shiftG);
@@ -811,9 +817,9 @@ endReturnTrue:
     void btnFnReleased(GtkWidget *notUsed, GdkEvent *event, gpointer data) {
   #endif // PC_BUILD
 
-  #if defined(DMCP_BUILD)
+  #if defined(DMCP_BUILD) || defined(ANDROID_BUILD)
     void btnFnReleased(void *data) {
-  #endif // DMCP_BUILD
+  #endif // DMCP_BUILD || ANDROID_BUILD
 
     if(catalog) {
       resetAlphaSelectionBuffer();
@@ -1750,12 +1756,12 @@ endReturnTrue:
   }
   #endif // PC_BUILD
 
-  #if defined(DMCP_BUILD)
+  #if defined(DMCP_BUILD) || defined(ANDROID_BUILD)
     void btnClicked(void *unused, void *data) {
       btnPressed(data);
       btnReleased(data);
     }
-  #endif // DMCP_BUILD
+  #endif // DMCP_BUILD || ANDROID_BUILD
 
 bool_t nimWhenButtonPressed = false;                  //PHM eRPN 2021-07
 
@@ -1781,7 +1787,7 @@ bool_t nimWhenButtonPressed = false;                  //PHM eRPN 2021-07
 #if defined(PC_BUILD)
     void btnPressed(GtkWidget *notUsed, GdkEvent *event, gpointer data) {
 #endif //PC_BUILD
-  #if defined(DMCP_BUILD)
+  #if defined(DMCP_BUILD) || defined(ANDROID_BUILD)
     void btnPressed(void *data) {
   #endif //DMCP_BUILD
 
@@ -2034,9 +2040,9 @@ bool_t nimWhenButtonPressed = false;                  //PHM eRPN 2021-07
                     #endif // PC_BUILD &&MONITOR_CLRSCR
                     jm_show_calc_state("##### keyboard.c: btnReleased begin: showFunctionNameItem");
   #endif // PC_BUILD
-  #if defined(DMCP_BUILD)
+  #if defined(DMCP_BUILD) || defined(ANDROID_BUILD)
     void btnReleased(void *data) {
-  #endif // DMCP_BUILD
+  #endif // DMCP_BUILD || ANDROID_BUILD
       int keyCode = (*((char *)data) - '0')*10 + *(((char *)data) + 1) - '0';
 
       if(SHOWMODE && (lastItem == KEY_fg || lastItem == ITM_SHIFTf) && lastItem != SCREENDUMP) {

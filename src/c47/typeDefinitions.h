@@ -635,11 +635,13 @@ typedef struct {
     int width[4], height[4];
     GtkWidget *keyImage[4];
   } calcKeyboard_t;
+  #endif // PC_BUILD
 
+  #if defined(PC_BUILD) || defined(ANDROID_BUILD)
   struct cfgFileParam {
     char *param;
     struct cfgFileParam *next;
   };
   typedef struct cfgFileParam cfgFileParam_t;
-  #endif // PC_BUILD
+  #endif // PC_BUILD || ANDROID_BUILD
 #endif // TYPEDEFINITIONS_H

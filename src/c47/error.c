@@ -161,7 +161,7 @@ TO_QSPI const char errorMessages[NUMBER_OF_ERROR_CODES][SIZE_OF_EACH_ERROR_MESSA
 };
 
 
-#if defined(PC_BUILD)
+#if defined(PC_BUILD) || defined(ANDROID_BUILD)
   /********************************************//**
    * \brief Displays an error message like a pop up
    *
@@ -201,7 +201,7 @@ TO_QSPI const char errorMessages[NUMBER_OF_ERROR_CODES][SIZE_OF_EACH_ERROR_MESSA
       printf("\n%s\n%s\n%s\n%s\n\n", utf8m1, utf8m2, utf8m3, utf8m4);
     }
   }
-#endif // PC_BUILD
+#endif // PC_BUILD || ANDROID_BUILD
 
 
 

@@ -2186,9 +2186,9 @@ static inline uint8_t regCtoKS(const int16_t regC) {
   #define runningOnSimOrUSB true
 #endif //!DMCP_BUILD
 
-#if !defined(PC_BUILD) && !defined(DMCP_BUILD)
-  #error One of PC_BUILD and DMCP_BUILD must be defined
-#endif // !PC_BUILD && !DMCP_BUILD
+#if !defined(PC_BUILD) && !defined(DMCP_BUILD) && !defined(ANDROID_BUILD)
+  #error One of PC_BUILD, DMCP_BUILD, and ANDROID_BUILD must be defined
+#endif // !PC_BUILD && !DMCP_BUILD && !ANDROID_BUILD
 
 #if defined(PC_BUILD) && defined(DMCP_BUILD)
   #error Only one of PC_BUILD and DMCP_BUILD must be defined

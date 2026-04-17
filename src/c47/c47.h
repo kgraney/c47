@@ -36,7 +36,7 @@
   #if !defined(GENERATE_CATALOGS) && !defined(GENERATE_CONSTANTS) && !defined(GENERATE_TESTPGMS)
     #include <gmp.h>
 
-    #if defined(PC_BUILD)
+    #if defined(PC_BUILD) && !defined(ANDROID_BUILD)
       #include <gtk/gtk.h>
       #include <gdk/gdk.h>
     #endif // PC_BUILD
@@ -216,6 +216,10 @@
     extern calcKeyboard_t       calcKeyboard[43];
     extern int                  currentBezel; // 0=normal, 1=AIM, 2=TAM
   #endif //PC_BUILD
+
+  #if defined(ANDROID_BUILD)
+    extern bool_t               screenChange;
+  #endif //ANDROID_BUILD
 
 
   extern uint8_t calcModel;

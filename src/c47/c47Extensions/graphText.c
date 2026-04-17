@@ -658,7 +658,7 @@ void preventFilenameTimeout(void){
   /*-DMCP-*/
 
 //**********************************************************************************************************
-#elif defined(PC_BUILD)
+#elif defined(PC_BUILD) || defined(ANDROID_BUILD)
   int16_t export_string_to_filename(const char line1[TMP_STR_LENGTH], uint8_t mode, const char *dirname, const char *filename) {
     FILE *outfile;
     char dirfile[40];
@@ -870,7 +870,7 @@ void preventFilenameTimeout(void){
     export_append_line(line);
     return 0;
   }
-#endif // DMCP_BUILD || PC_BUILD
+#endif // DMCP_BUILD || PC_BUILD || ANDROID_BUILD
 
 
 // BOTH vvv *** ################################################################################################

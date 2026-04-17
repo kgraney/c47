@@ -733,9 +733,9 @@ void resetKeytimers(void) {
     #if defined(PC_BUILD)                                                           //JM LONGPRESS FN
       (GtkWidget *unused, gpointer data)
     #endif // PC_BUILD
-    #if defined(DMCP_BUILD)
+    #if defined(DMCP_BUILD) || defined(ANDROID_BUILD)
       (void *unused, void *data)
-    #endif // DMCP_BUILD
+    #endif // DMCP_BUILD || ANDROID_BUILD
     {
 
     bool_t exexute_double_g;
@@ -874,9 +874,9 @@ void resetKeytimers(void) {
     #if defined(PC_BUILD)                                                             //JM LONGPRESS FN
       (GtkWidget *unused, gpointer data)
     #endif // PC_BUILD
-    #if defined(DMCP_BUILD)
+    #if defined(DMCP_BUILD) || defined(ANDROID_BUILD)
       (void *unused, void *data)
-    #endif // DMCP_BUILD
+    #endif // DMCP_BUILD || ANDROID_BUILD
     {
     //#if defined(INLINE_TEST)
     //  if(testEnabled) {

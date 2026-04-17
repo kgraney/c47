@@ -187,7 +187,7 @@ static void _updateConstantsInEquations(void) {
 }
 //#endif
 
-#if defined(PC_BUILD)
+#if defined(PC_BUILD) || defined(ANDROID_BUILD)
 static void convertOldMatrixHeaderToNewMatrixHeader(calcRegister_t regist) {
   //converting old matrix register headers in the form 0xrrrrcccc to 0xttrrrccc including the tag.
   //input expects the old matrix dimensions read into the new header as follows:
@@ -1564,7 +1564,7 @@ static void convertOldMatrixHeaderToNewMatrixHeader(calcRegister_t regist) {
     screenUpdatingMode = SCRUPD_AUTO;
     refreshScreen(93);
   }
-#endif // PC_BUILD
+#endif // PC_BUILD || ANDROID_BUILD
 
 
 char aimBuffer1[400];             //The concurrent use of the global aimBuffer
