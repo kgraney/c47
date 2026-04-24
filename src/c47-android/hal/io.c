@@ -11,8 +11,10 @@
 #include "c47.h"
 
 #include <errno.h>
+#include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
 #pragma GCC diagnostic ignored "-Wunused-parameter"
 
@@ -20,6 +22,13 @@
 
 static FILE *_ioFileHandle = NULL;
 static char  _stateDir[FILENAME_BUFFER_LENGTH] = ".";
+
+// Atomic-write scratch: writes go to <path>.tmp, then rename() commits on
+// close. Prevents truncated save files from surviving a kill mid-save —
+// on-disk <path> is always either the prior complete save or untouched.
+static char  _writingFinal[FILENAME_BUFFER_LENGTH] = "";
+static char  _writingTmp  [FILENAME_BUFFER_LENGTH] = "";
+static int   _writingMode = 0;
 
 void c47_android_set_state_dir(const char *dir) {
   if(dir == NULL) return;
@@ -54,14 +63,19 @@ int ioFileOpen(ioFilePath_t path, ioFileMode_t mode) {
 
   create_dir(_stateDir);
 
-  const char *fmode =
-      mode == ioModeRead   ? "rb"
-    : mode == ioModeWrite  ? "wb"
-    : mode == ioModeUpdate ? "rb+"
-                           : "rb";
+  _writingMode = (mode == ioModeWrite);
+  if(_writingMode) {
+    strncpy(_writingFinal, filename, sizeof(_writingFinal) - 1);
+    _writingFinal[sizeof(_writingFinal) - 1] = '\0';
+    snprintf(_writingTmp, sizeof(_writingTmp), "%s.tmp", filename);
+    _ioFileHandle = fopen(_writingTmp, "wb");
+  } else {
+    const char *fmode = (mode == ioModeUpdate) ? "rb+" : "rb";
+    _ioFileHandle = fopen(filename, fmode);
+  }
 
-  _ioFileHandle = fopen(filename, fmode);
   if(_ioFileHandle == NULL) {
+    _writingMode = 0;
     return FILE_ERROR;
   }
   return FILE_OK;
@@ -82,8 +96,15 @@ void ioFileSeek(uint32_t position) {
 
 void ioFileClose(void) {
   if(_ioFileHandle) {
+    fflush(_ioFileHandle);
+    int fd = fileno(_ioFileHandle);
+    if(fd >= 0) fsync(fd);
     fclose(_ioFileHandle);
     _ioFileHandle = NULL;
+    if(_writingMode) {
+      rename(_writingTmp, _writingFinal);
+      _writingMode = 0;
+    }
   }
 }
 

@@ -837,6 +837,11 @@ static void convertOldMatrixHeaderToNewMatrixHeader(calcRegister_t regist) {
       for(uint32_t count=0; count < numberOfBytes; count++, buf++) {
         if(count % 32 == 0) {
           paramCurrent = paramCurrent->next;
+          if(paramCurrent == NULL) {
+            printf("hexDump for %s truncated at count=%u/%u — aborting restore of this value\n",
+                   valueName, count, numberOfBytes);
+            return;
+          }
           v = (uint8_t *)paramCurrent->param + 7;
         }
 

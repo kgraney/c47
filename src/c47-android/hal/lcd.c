@@ -164,3 +164,112 @@ void refresh_gui(void) {}
 void _lcdRefresh(void)  { lcd_refresh(); }
 void _lcdSBRefresh(void) { lcd_refresh(); }
 void _lcdBandRefresh(uint32_t y, uint32_t dy) { (void)y; (void)dy; lcd_refresh(); }
+
+// ---------------------------------------------------------------------------
+// Power-off image
+//
+// On DMCP hardware the memory LCD keeps its last-drawn pixels when the device
+// is powered off, and firmware paints a branded "off image" before cutting
+// power (c47.c:928: draw_power_off_image). The GTK simulator doesn't emulate
+// this; neither does our Android bridge by default. We provide a real
+// implementation here so the UI layer can invoke it directly via JNI —
+// program_main()'s OFF state machine is DMCP-only and never runs on Android,
+// so nothing else in the engine calls these.
+// ---------------------------------------------------------------------------
+
+// Minimal 5x7 font for the fixed off-image string. Each glyph is 7 rows;
+// each row byte packs 5 columns in bits 4..0 (bit 4 = leftmost pixel).
+typedef struct { char c; uint8_t rows[7]; } off_glyph_t;
+
+static const off_glyph_t OFF_FONT[] = {
+  {' ', {0,    0,    0,    0,    0,    0,    0   }},
+  {'S', {0x0E, 0x11, 0x10, 0x0E, 0x01, 0x11, 0x0E}},
+  {'w', {0,    0,    0x11, 0x11, 0x15, 0x1B, 0x11}},
+  {'i', {0x04, 0,    0x0C, 0x04, 0x04, 0x04, 0x0E}},
+  {'s', {0,    0,    0x0E, 0x10, 0x0E, 0x01, 0x1E}},
+  {'M', {0x11, 0x1B, 0x15, 0x11, 0x11, 0x11, 0x11}},
+  {'c', {0,    0,    0x0E, 0x11, 0x10, 0x11, 0x0E}},
+  {'r', {0,    0,    0x16, 0x19, 0x10, 0x10, 0x10}},
+  {'o', {0,    0,    0x0E, 0x11, 0x11, 0x11, 0x0E}},
+  {'R', {0x1E, 0x11, 0x11, 0x1E, 0x14, 0x12, 0x11}},
+  {'4', {0x02, 0x06, 0x0A, 0x12, 0x1F, 0x02, 0x02}},
+  {'7', {0x1F, 0x01, 0x02, 0x04, 0x08, 0x10, 0x10}},
+  {'O', {0x0E, 0x11, 0x11, 0x11, 0x11, 0x11, 0x0E}},
+  {'F', {0x1F, 0x10, 0x10, 0x1E, 0x10, 0x10, 0x10}},
+};
+
+static const uint8_t *off_glyph_rows(char c) {
+  for(size_t i = 0; i < sizeof(OFF_FONT)/sizeof(OFF_FONT[0]); i++) {
+    if(OFF_FONT[i].c == c) return OFF_FONT[i].rows;
+  }
+  return OFF_FONT[0].rows; // space
+}
+
+// Width in pixels of `s` at scale `sc`: 5 px per glyph, 1 px gap between.
+static uint32_t off_text_width(const char *s, uint32_t sc) {
+  uint32_t n = 0;
+  for(const char *p = s; *p; p++) n++;
+  if(n == 0) return 0;
+  return n * 5u * sc + (n - 1u) * sc;
+}
+
+static void off_draw_text(const char *s, uint32_t x, uint32_t y, uint32_t sc) {
+  for(const char *p = s; *p; p++) {
+    const uint8_t *g = off_glyph_rows(*p);
+    for(uint32_t row = 0; row < 7; row++) {
+      uint8_t bits = g[row];
+      for(uint32_t col = 0; col < 5; col++) {
+        if(bits & (1u << (4u - col))) {
+          lcd_fill_rect(x + col * sc, y + row * sc, sc, sc, 1);
+        }
+      }
+    }
+    x += 5u * sc + sc;
+  }
+}
+
+void draw_power_off_image(int allow_errors) {
+  (void)allow_errors;
+  if(lcd_buffer == NULL) return;
+
+  // Paint parchment background (cleared bits render as off-pixel color).
+  lcd_fill_rect(0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 0);
+
+  // Decorative top + bottom rules.
+  lcd_fill_rect(20, 18, SCREEN_WIDTH - 40, 2, 1);
+  lcd_fill_rect(20, SCREEN_HEIGHT - 20, SCREEN_WIDTH - 40, 2, 1);
+
+  // Title: "SwissMicros" at scale 2.
+  {
+    const char *t = "SwissMicros";
+    uint32_t w = off_text_width(t, 2);
+    off_draw_text(t, (SCREEN_WIDTH - w) / 2u, 36, 2);
+  }
+  // Model: "R47" big at scale 6.
+  {
+    const char *t = "R47";
+    uint32_t w = off_text_width(t, 6);
+    off_draw_text(t, (SCREEN_WIDTH - w) / 2u, 80, 6);
+  }
+  // Status: "OFF" at scale 3.
+  {
+    const char *t = "OFF";
+    uint32_t w = off_text_width(t, 3);
+    off_draw_text(t, (SCREEN_WIDTH - w) / 2u, 175, 3);
+  }
+
+  _lcd_dirty = true;
+}
+
+// DMCP firmware cycles between several off-image variants over long idle
+// periods to avoid burn-in. We only have one image, so this is a no-op.
+void reset_off_image_cycle(void) {}
+
+// LCD panel power state. On hardware this gates the panel's power rail; on
+// Android it's just a flag the UI layer can read back if it wants to dim
+// the rendered output. Keeping the symbol defined keeps c47.c (which calls
+// these unconditionally from program_main) link-safe.
+static int _lcd_power_on = 1;
+void LCD_power_off(int clear) { (void)clear; _lcd_power_on = 0; }
+void LCD_power_on(void)       { _lcd_power_on = 1; }
+int  c47_android_lcd_is_powered(void) { return _lcd_power_on; }
