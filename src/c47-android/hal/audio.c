@@ -5,7 +5,15 @@
 
 #pragma GCC diagnostic ignored "-Wunused-parameter"
 
-void audioTone(uint32_t frequency) {}
+// Defined in app/src/main/cpp/native-lib.cpp. Calls back into the Kotlin
+// TonePlayer on the engine thread; blocks ~250ms so fnBeep's four sequential
+// _tonePlay calls don't overlap (matches DMCP's start_buzzer + sys_delay(250)
+// + stop_buzzer in c47-dmcp/hal/audio.c).
+extern void c47_android_play_tone(uint32_t millihertz);
+
+void audioTone(uint32_t frequency) {
+  c47_android_play_tone(frequency);
+}
 void fnSetVolume(uint16_t volume) {}
 uint16_t getBeepVolume(void) { return NOVAL; }
 void fnGetVolume(uint16_t unusedButMandatoryParameter) {}
